@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StandSure</title>
+<meta name="description" content="A capped guarantor bond for loans, on Stellar testnet.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2300a862'/%3E%3Cpath d='M8 10h16v4H8zM8 18h10v4H8z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+  <nav><strong>StandSure</strong><span>Stellar testnet</span><a href="https://github.com/TeevincsCrypt/SureStand">Source on GitHub</a></nav>
+  <h1>Guarantee a loan without risking more than you choose</h1>
+  <p class="lead">StandSure lets a guarantor back a loan with a capped bond. They get it all back if the borrower repays, and if the borrower defaults, the lender can take only the unpaid balance, up to the bond.</p>
+</header>
+
+<section class="band green" aria-labelledby="split-title">
+  <h2 id="split-title">Where the bond goes if a 1,000 loan goes overdue</h2>
+  <div class="bar" aria-hidden="true"><div id="bar-lender"></div><div id="bar-guarantor"></div></div>
+  <div class="figures" aria-live="polite">
+    <p><b id="to-lender"></b>to the lender</p>
+    <p><b id="to-guarantor"></b>back to the guarantor</p>
+    <p><b id="uncovered"></b>not covered</p>
+  </div>
+  <div class="sliders">
+    <label for="repaid">Borrower repaid <output id="repaid-out" for="repaid"></output>
+      <input id="repaid" type="range" min="0" max="1000" step="50" value="700"></label>
+    <label for="bond">Guarantor's bond <output id="bond-out" for="bond"></output>
+      <input id="bond" type="range" min="50" max="1000" step="50" value="600"></label>
+  </div>
+  <p>The bar is the guarantor's bond. This illustrates the contract's rule: the lender receives the smaller of the unpaid balance and the bond.</p>
+</section>
+
+<section class="band" aria-labelledby="record-title">
+  <h2 id="record-title">Look up a loan's public record</h2>
+  <p>This reads the contract on Stellar testnet as you ask. No wallet is needed.</p>
+  <form id="lookup">
+    <label for="loan-id">Loan ID</label>
+    <input id="loan-id" inputmode="numeric" pattern="[0-9]+" maxlength="18" required>
+    <button>Show record</button>
+  </form>
+  <p id="status" role="status"></p>
+  <dl id="record"></dl>
+</section>
+
+<section class="band mist" aria-labelledby="cases-title">
+  <h2 id="cases-title">Every outcome, run on testnet</h2>
+  <p>Loans of 1,000 with a bond of 600, in a test token with no value. The refused calls were submitted on purpose, so they show as failed transactions.</p>
+  <ol id="cases"></ol>
+  <p>Contract <a id="contract" href="#"></a></p>
+</section>
+
+<section class="band" aria-labelledby="escrow-title">
+  <h2 id="escrow-title">Why this isn't escrow</h2>
+  <div class="compare">
+    <div><h3>Escrow</h3><p>Holds money from one side of a deal until the other side delivers. When all goes well, the locked money is paid across.</p></div>
+    <div><h3>StandSure</h3><p>Holds a bond from a third party. When all goes well, it is never touched and returns to its owner. Only a default can use it, only for the unpaid balance.</p></div>
+  </div>
+</section>
+
+<section class="band ink" aria-labelledby="run-title">
+  <h2 id="run-title">Run it yourself</h2>
+  <p>You need Node.js 22.12 or later. The demo makes its own testnet accounts and takes about four minutes.</p>
+  <pre>git clone https://github.com/TeevincsCrypt/SureStand.git
+cd SureStand
+npm run demo</pre>
+  <p>Testnet only. Not audited, and not legal advice.</p>
+</section>
+<script src="stellar-sdk.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

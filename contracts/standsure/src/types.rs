@@ -1,6 +1,7 @@
 use soroban_sdk::{contracterror, contracttype, Address};
 
 /// `Created -> Funded -> Bonded -> Active -> Repaid | Defaulted`.
+/// Any state before `Active` can also move to `Cancelled`.
 /// No other transition exists.
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -12,6 +13,7 @@ pub enum LoanState {
     Active = 3,
     Repaid = 4,
     Defaulted = 5,
+    Cancelled = 6,
 }
 
 /// The public record of one loan. It is kept after the loan closes.
@@ -62,4 +64,6 @@ pub enum Error {
     /// The guarantee was called on or before the due date.
     NotOverdue = 8,
     Overflow = 9,
+    /// Only the lender, borrower or guarantor can cancel.
+    NotAParty = 10,
 }

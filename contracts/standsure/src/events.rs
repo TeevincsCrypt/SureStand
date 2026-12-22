@@ -55,6 +55,17 @@ pub struct RepaymentMade {
     pub unpaid: i128,
 }
 
+/// The loan ended before the borrower accepted, and everyone was refunded.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LoanCancelled {
+    #[topic]
+    pub loan_id: u64,
+    pub cancelled_by: Address,
+    pub returned_to_lender: i128,
+    pub returned_to_guarantor: i128,
+}
+
 /// The loan was repaid in full and the whole bond went back.
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]

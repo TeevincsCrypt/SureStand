@@ -268,6 +268,58 @@ fn loans_do_not_share_money() {
     s.assert_conserved();
 }
 
+// ---------- cancelling ----------
+
+#[test]
+fn any_party_can_cancel_before_acceptance_and_everyone_is_refunded() {
+    let start = (START, START, START, 0);
+    for stage in 0..3 {
+        for who in 0..3 {
+            let s = Setup::new();
+            let id = match stage {
+                0 => s.create(),
+                1 => s.funded(),
+                _ => s.bonded(CAP),
+            };
+            let caller = [&s.lender, &s.borrower, &s.guarantor][who];
+            // The caller's signature alone is enough.
+            s.sign_only(caller, "cancel_loan", (caller, id).into_val(&s.env), None);
+            s.client.cancel_loan(caller, &id);
+
+            assert_eq!(s.balances(), start);
+            let loan = s.client.get_loan(&id);
+            assert_eq!(loan.state, LoanState::Cancelled);
+            assert!(!loan.guarantee_called);
+        }
+    }
+}
+
+#[test]
+fn cancelling_leaves_other_loans_alone() {
+    let s = Setup::new();
+    let kept = s.active(CAP);
+    let cancelled = s.bonded(200);
+    s.client.cancel_loan(&s.guarantor, &cancelled);
+    assert_eq!(s.token.balance(&s.contract), CAP);
+    s.client.repay(&kept, &LOAN);
+    s.assert_conserved();
+}
+
+#[test]
+fn outsiders_cannot_cancel() {
+    let s = Setup::new();
+    let id = s.bonded(CAP);
+    let before = s.balances();
+    let stranger = Address::generate(&s.env);
+    assert_error!(s.client.try_cancel_loan(&stranger, &id), Error::NotAParty);
+
+    // Naming a party without their signature does not work either.
+    let args = (&s.lender, id).into_val(&s.env);
+    s.sign_only(&stranger, "cancel_loan", args, None);
+    assert_unauthorized!(s.client.try_cancel_loan(&s.lender, &id));
+    assert_eq!(s.balances(), before);
+}
+
 // ---------- due date ----------
 
 #[test]
@@ -465,6 +517,11 @@ fn assert_only_allowed(s: &Setup, id: u64, allowed: &[&str]) {
     if !allowed.contains(&"call") {
         assert_error!(c.try_call_guarantee(&id), Error::WrongState);
     }
+    if !allowed.contains(&"cancel") {
+        for party in [&s.lender, &s.borrower, &s.guarantor] {
+            assert_error!(c.try_cancel_loan(party, &id), Error::WrongState);
+        }
+    }
     assert_eq!((c.get_loan(&id), s.balances()), before);
 }
 
@@ -472,11 +529,11 @@ fn assert_only_allowed(s: &Setup, id: u64, allowed: &[&str]) {
 fn each_state_allows_only_its_own_actions() {
     let s = Setup::new();
     let id = s.create();
-    assert_only_allowed(&s, id, &["fund"]);
+    assert_only_allowed(&s, id, &["fund", "cancel"]);
     s.client.fund_loan(&id);
-    assert_only_allowed(&s, id, &["lock"]);
+    assert_only_allowed(&s, id, &["lock", "cancel"]);
     s.client.lock_bond(&id, &CAP);
-    assert_only_allowed(&s, id, &["accept"]);
+    assert_only_allowed(&s, id, &["accept", "cancel"]);
     s.client.accept_loan(&id);
     assert_only_allowed(&s, id, &["repay", "call"]);
 
@@ -486,6 +543,11 @@ fn each_state_allows_only_its_own_actions() {
     assert_only_allowed(&s, id, &[]);
     s.client.call_guarantee(&defaulted);
     assert_only_allowed(&s, defaulted, &[]);
+
+    s.env.ledger().set_timestamp(NOW);
+    let cancelled = s.create();
+    s.client.cancel_loan(&s.lender, &cancelled);
+    assert_only_allowed(&s, cancelled, &[]);
 }
 
 // ---------- events ----------
@@ -570,4 +632,15 @@ fn every_step_emits_its_event() {
         returned_to_guarantor: 300,
     };
     last(called.to_xdr(&s.env, &s.contract));
+
+    s.env.ledger().set_timestamp(NOW);
+    let id = s.bonded(CAP);
+    s.client.cancel_loan(&s.borrower, &id);
+    let cancelled = LoanCancelled {
+        loan_id: id,
+        cancelled_by: s.borrower.clone(),
+        returned_to_lender: LOAN,
+        returned_to_guarantor: CAP,
+    };
+    last(cancelled.to_xdr(&s.env, &s.contract));
 }

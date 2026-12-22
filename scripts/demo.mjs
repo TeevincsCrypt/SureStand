@@ -1,4 +1,4 @@
-// Runs all five StandSure cases on Stellar testnet: npm run demo
+// Runs all five StandSure cases, plus a cancelled loan, on Stellar testnet: npm run demo
 import assert from "node:assert/strict";
 import { Asset, Networks, Operation } from "@stellar/stellar-sdk";
 import { money, printBalances, printLoan, units } from "./format.mjs";
@@ -84,8 +84,8 @@ async function balances() {
   return Object.fromEntries(Object.keys(holders).map((name, i) => [name, amounts[i]]));
 }
 
-/** Takes a loan from creation to Active: the first four steps of the flow. */
-async function openLoan(dueInSeconds) {
+/** Creates, funds and bonds a loan, ready for the borrower to accept. */
+async function offerLoan(dueInSeconds) {
   const dueDate = (await ledgerTime()) + dueInSeconds;
   const created = await invoke(
     lender,
@@ -104,6 +104,12 @@ async function openLoan(dueInSeconds) {
   step(`Lender funded ${money(LOAN)}`, (await invoke(lender, contract, "fund_loan", u64(id))).hash);
   const bond = await invoke(guarantor, contract, "lock_bond", u64(id), i128(CAP));
   step(`Guarantor locked a bond of ${money(CAP)}`, bond.hash);
+  return { id, dueDate };
+}
+
+/** Takes a loan from creation to Active: the first four steps of the flow. */
+async function openLoan(dueInSeconds) {
+  const { id, dueDate } = await offerLoan(dueInSeconds);
   const accepted = await invoke(borrower, contract, "accept_loan", u64(id));
   step(`Borrower accepted and received ${money(LOAN)}`, accepted.hash);
   return { id, dueDate };
@@ -135,7 +141,7 @@ async function settle(caseNumber, id, action, expected) {
   for (const [who, change] of Object.entries(expected)) {
     assert.equal(after[who] - before[who], change, `${who} balance change in case ${caseNumber}`);
   }
-  summary[caseNumber].hash = hash;
+  Object.assign(summary[caseNumber], { id, hash });
 }
 
 async function callGuarantee(id) {
@@ -155,7 +161,7 @@ async function expectRefused(caseNumber, caller, id, expected, label) {
   assert.deepEqual(await readLoan(contract, id), recordBefore);
   printBalances(balancesBefore, balancesAfter);
   printLoan(recordBefore);
-  summary[caseNumber].hash = hash;
+  Object.assign(summary[caseNumber], { id, hash });
 }
 
 summary[1] = { text: "Repaid in full: whole bond back to the guarantor" };
@@ -163,6 +169,7 @@ summary[2] = { text: "Default, 300 unpaid: lender gets 300, guarantor gets 300 b
 summary[3] = { text: "Default, 900 unpaid: lender gets only the 600 bond" };
 summary[4] = { text: "Refused: called before the due date" };
 summary[5] = { text: "Refused: caller is not the lender" };
+summary[6] = { text: "Extra: cancelled before acceptance, everyone refunded" };
 
 title("Case 1: repaid in full");
 const loan1 = await openLoan(3600);
@@ -209,9 +216,23 @@ await settle(3, loan3.id, () => callGuarantee(loan3.id), {
   Contract: -CAP,
 });
 
-title("Result: all five cases behaved as expected");
-for (const [number, { text, hash }] of Object.entries(summary)) {
-  console.log(`  ${number}. ${text}\n     ${txUrl(hash)}`);
+title("Extra case 6: the guarantor cancels before the borrower accepts");
+const loan4 = await offerLoan(3600);
+await settle(
+  6,
+  loan4.id,
+  async () => {
+    const guarantorAddress = addr(guarantor.publicKey());
+    const { hash } = await invoke(guarantor, contract, "cancel_loan", guarantorAddress, u64(loan4.id));
+    step("Guarantor cancelled. The loan money and the bond go back to their owners", hash);
+    return hash;
+  },
+  { Lender: LOAN, Borrower: 0n, Guarantor: CAP, Contract: -LOAN - CAP },
+);
+
+title("Result: all five cases, and the cancel case, behaved as expected");
+for (const [number, { text, id, hash }] of Object.entries(summary)) {
+  console.log(`  ${number}. ${text} (loan ${id})\n     ${txUrl(hash)}`);
 }
 assert.equal((await balances()).Contract, 0n);
 console.log("  The contract holds 0 of this run's TNGN: every token that went in came out.");

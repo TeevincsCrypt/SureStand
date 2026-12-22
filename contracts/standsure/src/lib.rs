@@ -13,7 +13,8 @@ mod types;
 mod test;
 
 use events::{
-    BondLocked, BondReleased, GuaranteeCalled, LoanAccepted, LoanCreated, LoanFunded, RepaymentMade,
+    BondLocked, BondReleased, GuaranteeCalled, LoanAccepted, LoanCancelled, LoanCreated,
+    LoanFunded, RepaymentMade,
 };
 use soroban_sdk::{contract, contractimpl, token::TokenClient, Address, Env};
 pub use types::{DataKey, Error, Loan, LoanState};
@@ -141,6 +142,40 @@ impl StandSure {
             loan_id,
             borrower: loan.borrower,
             amount: loan.amount,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Any of the three parties ends the loan before the borrower accepts it.
+    /// The loan amount goes back to the lender and the bond to the guarantor,
+    /// so nobody's money can be trapped by a party who stops responding.
+    pub fn cancel_loan(env: Env, caller: Address, loan_id: u64) -> Result<(), Error> {
+        caller.require_auth();
+        let mut loan = load(&env, loan_id)?;
+        if caller != loan.lender && caller != loan.borrower && caller != loan.guarantor {
+            return Err(Error::NotAParty);
+        }
+        let (to_lender, to_guarantor) = match loan.state {
+            LoanState::Created => (0, 0),
+            LoanState::Funded => (loan.amount, 0),
+            LoanState::Bonded => (loan.amount, loan.bond),
+            _ => return Err(Error::WrongState),
+        };
+
+        loan.state = LoanState::Cancelled;
+        save(&env, &loan);
+        if to_lender > 0 {
+            pay_out(&env, &loan, &loan.lender, to_lender);
+        }
+        if to_guarantor > 0 {
+            pay_out(&env, &loan, &loan.guarantor, to_guarantor);
+        }
+        LoanCancelled {
+            loan_id,
+            cancelled_by: caller,
+            returned_to_lender: to_lender,
+            returned_to_guarantor: to_guarantor,
         }
         .publish(&env);
         Ok(())

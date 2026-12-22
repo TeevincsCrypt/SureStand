@@ -12,6 +12,7 @@
     "deploy": "npm run build && node --env-file-if-exists=.env scripts/deploy.mjs",
     "predemo": "npm ci --no-audit --no-fund --loglevel=error",
     "demo": "node --env-file-if-exists=.env scripts/demo.mjs",
+    "build:web": "node scripts/build-web.mjs",
     "loan": "node --env-file-if-exists=.env scripts/loan.mjs"
   },
   "dependencies": {

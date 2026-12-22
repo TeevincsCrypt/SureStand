@@ -1,6 +1,6 @@
 // Console formatting shared by the demo and the loan viewer.
 const UNIT = 10_000_000n; // Stellar assets have 7 decimals.
-const STATES = ["Created", "Funded", "Bonded", "Active", "Repaid", "Defaulted"];
+const STATES = ["Created", "Funded", "Bonded", "Active", "Repaid", "Defaulted", "Cancelled"];
 
 export const units = (whole) => BigInt(whole) * UNIT;
 
