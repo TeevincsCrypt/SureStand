@@ -128,25 +128,58 @@ export async function ledgerTime() {
   return Number((await server.getHealth()).latestLedgerCloseTime);
 }
 
+// The two refusals the demo expects, as the network reports them.
+export const NOT_OVERDUE = xdr.ScVal.scvError(xdr.ScError.sceContract(8));
+export const NOT_AUTHORIZED = xdr.ScVal.scvError(
+  xdr.ScError.sceAuth(xdr.ScErrorCode.scecInvalidAction),
+);
+
+/** Why a transaction failed, from the diagnostics recorded when it ran. */
+function onChainFailure({ diagnosticEventsXdr = [] }) {
+  for (const { event } of diagnosticEventsXdr) {
+    const [name, error] = event.body.v0.topics;
+    if (name && scValToNative(name) === "host_fn_failed") return error;
+  }
+  throw new Error("The RPC server returned no failure reason. Use one with diagnostic events on.");
+}
+
 /**
  * Submits a `call_guarantee` that is expected to be refused.
  *
  * A normal client stops at simulation, which leaves nothing on-chain to check.
  * So this confirms that simulation refuses the call, then sends it anyway with
- * a hand-written footprint. The network runs it, the contract refuses it, and
- * the failed transaction has a hash.
+ * a hand-written footprint. The network runs it, the call is refused, and the
+ * failed transaction has a hash. Returns that hash and the recorded reason.
  */
 export async function submitRefusedGuaranteeCall(source, contractId, loanId) {
   const contract = new Contract(contractId);
-  const args = [u64(loanId)];
-  const sim = await server.simulateTransaction(
-    await buildTx(source, [contract.call("call_guarantee", ...args)]),
-  );
+  const contractAddress = Address.fromString(contractId);
+
+  // The sender authorizes the call as themselves, exactly as a wallet would.
+  const invocation = new xdr.InvokeContractArgs({
+    contractAddress: contractAddress.toScAddress(),
+    functionName: "call_guarantee",
+    args: [u64(loanId)],
+  });
+  const operation = Operation.invokeHostFunction({
+    func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation),
+    auth: [
+      new xdr.SorobanAuthorizationEntry({
+        credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+        rootInvocation: new xdr.SorobanAuthorizedInvocation({
+          function:
+            xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation),
+          subInvocations: [],
+        }),
+      }),
+    ],
+  });
+
+  const sim = await server.simulateTransaction(await buildTx(source, [operation]));
   if (!rpc.Api.isSimulationError(sim)) {
     throw new Error("Expected the contract to refuse this call, but simulation accepted it.");
   }
 
-  const contractAddress = Address.fromString(contractId);
   const instance = await server.getContractInstance(contractId);
   const footprint = [
     contract.getFootprint(),
@@ -165,30 +198,11 @@ export async function submitRefusedGuaranteeCall(source, contractId, loanId) {
     .setResourceFee(5_000_000)
     .build();
 
-  // The sender authorizes the call as themselves, exactly as a wallet would.
-  const invocation = new xdr.InvokeContractArgs({
-    contractAddress: contractAddress.toScAddress(),
-    functionName: "call_guarantee",
-    args,
-  });
-  const operation = Operation.invokeHostFunction({
-    func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation),
-    auth: [
-      new xdr.SorobanAuthorizationEntry({
-        credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-        rootInvocation: new xdr.SorobanAuthorizedInvocation({
-          function:
-            xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation),
-          subInvocations: [],
-        }),
-      }),
-    ],
-  });
   const tx = await buildTx(source, [operation], sorobanData);
   tx.sign(source);
   const sent = await sendAndWait(tx);
   if (sent.status !== "FAILED") {
     throw new Error(`Expected a refusal, but the call went through: ${txUrl(sent.hash)}`);
   }
-  return { hash: sent.hash, error: sim.error };
+  return { hash: sent.hash, reason: onChainFailure(sent.result) };
 }

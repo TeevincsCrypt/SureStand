@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { Asset, Networks, Operation } from "@stellar/stellar-sdk";
 import { money, printBalances, printLoan, units } from "./format.mjs";
 import {
+  NOT_AUTHORIZED,
+  NOT_OVERDUE,
   addr,
   contractUrl,
   getAccount,
@@ -142,12 +144,12 @@ async function callGuarantee(id) {
   return hash;
 }
 
-async function expectRefused(caseNumber, caller, id, expectedError) {
+async function expectRefused(caseNumber, caller, id, expected, label) {
   const recordBefore = await readLoan(contract, id);
   const balancesBefore = await balances();
-  const { hash, error } = await submitRefusedGuaranteeCall(caller, contract, id);
-  assert.ok(error.includes(expectedError), `expected ${expectedError}, got: ${error}`);
-  step(`Refused with ${expectedError}. The failed transaction is on-chain:`, hash);
+  const { hash, reason } = await submitRefusedGuaranteeCall(caller, contract, id);
+  assert.deepEqual(reason, expected, `wrong refusal reason in ${txUrl(hash)}`);
+  step(`Refused: ${label}. The failed transaction is on-chain:`, hash);
   const balancesAfter = await balances();
   assert.deepEqual(balancesAfter, balancesBefore);
   assert.deepEqual(await readLoan(contract, id), recordBefore);
@@ -179,8 +181,7 @@ title(`Case 4: the lender calls the guarantee on loan ${loan2.id} before the due
 if (loan2.dueDate - (await ledgerTime()) < 20) {
   throw new Error("Testnet is slow and the due date is too close. Raise DEMO_DUE_SECONDS and rerun.");
 }
-// Contract error 8 is Error::NotOverdue.
-await expectRefused(4, lender, loan2.id, "Error(Contract, #8)");
+await expectRefused(4, lender, loan2.id, NOT_OVERDUE, "contract error 8, NotOverdue");
 
 title("Opening the loan for cases 5 and 3");
 const loan3 = await openLoan(DUE_SECONDS);
@@ -198,7 +199,7 @@ await settle(2, loan2.id, () => callGuarantee(loan2.id), {
 title(`Case 5: an outsider calls the guarantee on loan ${loan3.id}`);
 await repay(loan3.id, units(100));
 await waitUntilOverdue(loan3.dueDate);
-await expectRefused(5, outsider, loan3.id, "Error(Auth, InvalidAction)");
+await expectRefused(5, outsider, loan3.id, NOT_AUTHORIZED, "the lender did not authorize this call");
 
 title(`Case 3: loan ${loan3.id} defaults with more unpaid than the bond`);
 await settle(3, loan3.id, () => callGuarantee(loan3.id), {
