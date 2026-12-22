@@ -1,0 +1,20 @@
+{
+  "name": "standsure",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Testnet deploy and demo scripts for the StandSure contract",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "build": "stellar contract build --locked",
+    "test": "cargo test --locked",
+    "deploy": "npm run build && node --env-file-if-exists=.env scripts/deploy.mjs",
+    "predemo": "npm ci --no-audit --no-fund --loglevel=error",
+    "demo": "node --env-file-if-exists=.env scripts/demo.mjs",
+    "loan": "node --env-file-if-exists=.env scripts/loan.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}
