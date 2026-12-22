@@ -1,0 +1,17 @@
+# Build output
+target/
+node_modules/
+
+# Secrets: never commit keys
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.secret
+.stellar/
+.soroban/
+.demo-accounts.json
+
+# soroban-sdk writes these when tests run
+test_snapshots/
