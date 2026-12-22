@@ -89,7 +89,21 @@ A call signed by the wrong party is stopped by the Soroban host itself, with `Er
 
 ## On-chain references
 
-@@REFS@@
+Everything below is on **Stellar testnet**.
+
+- **Contract ID:** [`CDQBLCRLD4JT2VIWKPYL6SA6GQPPM3NTWQ7I56JMGRSXO6ULKXK3AZGC`](https://stellar.expert/explorer/testnet/contract/CDQBLCRLD4JT2VIWKPYL6SA6GQPPM3NTWQ7I56JMGRSXO6ULKXK3AZGC)
+- **Deployed in:** [`95f0e649…434a9e40`](https://stellar.expert/explorer/testnet/tx/95f0e649e966de0f355f8571da1a0cc5efbe2369c5ac3e8236cb5d44434a9e40)
+- **Wasm hash:** `9b433da07329ee8b781f201290a2698479e8a0fca7bd802c9df711934b31087b` (`npm run build` prints the same hash with the pinned Rust version and Stellar CLI 30.1.0, so you can match this source to the deployed contract)
+
+| Case | Loan | What happened | Transaction | Status |
+| --- | --- | --- | --- | --- |
+| 1. Repaid in full | 4 | The final repayment also returns the whole 600 bond to the guarantor | [`efec3c7c…ae3b38ab`](https://stellar.expert/explorer/testnet/tx/efec3c7c2741858c7e504e779866ed053dc344d20cac235d3457d4edae3b38ab) | Succeeded |
+| 2. Default after partial repayment | 5 | 700 of 1,000 repaid. The lender gets the unpaid 300, and the guarantor gets the other 300 back | [`8303b64a…596dbb1d`](https://stellar.expert/explorer/testnet/tx/8303b64abcba4224c4096768efe40b30471a880f4e698925ffb7c9db596dbb1d) | Succeeded |
+| 3. Default with more unpaid than the bond | 6 | 100 of 1,000 repaid. 900 is unpaid, but the lender gets only the 600 bond | [`293559df…61c3ee0f`](https://stellar.expert/explorer/testnet/tx/293559df7247c14d633acefe905606379d2877b098d849c021f4e10861c3ee0f) | Succeeded |
+| 4. Rejected: before the due date | 5 | The lender calls too early. Contract error 8, `NotOverdue` | [`6eef4abf…861fe97e`](https://stellar.expert/explorer/testnet/tx/6eef4abf1acfbd439120e94b526d9b7fcddfae299eaff5c7b583fe45861fe97e) | Failed, as intended |
+| 5. Rejected: not the lender | 6 | An outsider calls after the due date. `Error(Auth, InvalidAction)` | [`94281dc2…fe736026`](https://stellar.expert/explorer/testnet/tx/94281dc281e415a81dde3f0e88bab825997215403260287a1b20893afe736026) | Failed, as intended |
+
+Loans are for 1,000 TNGN with a bond of 600. The [full output of this run](docs/demo-output.txt) has every other transaction, all balances and each loan record. TNGN is a test token (see [What's mocked](#whats-mocked-or-unfinished)).
 
 ## How to run
 
@@ -107,12 +121,12 @@ A call signed by the wrong party is stopped by the Soroban host itself, with `Er
 npm run demo
 ```
 
-That is the only step. It installs the one dependency (the Stellar JavaScript SDK), makes throwaway testnet accounts, funds them with friendbot, issues a test token, and runs all five cases against the contract above. It takes about @@TIME@@ and needs no keys. For every case it prints the loan record, the balances before and after, and a link to each transaction. It stops with an error if any balance is not what it should be.
+That is the only step. It installs the one dependency (the Stellar JavaScript SDK), makes throwaway testnet accounts, funds them with friendbot, issues a test token, and runs all five cases against the contract above. It takes about four minutes and needs no keys. For every case it prints the loan record, the balances before and after, and a link to each transaction. It stops with an error if any balance is not what it should be.
 
 To look up any loan's public record later:
 
 ```sh
-npm run loan -- @@LOANID@@
+npm run loan -- 5
 ```
 
 ### How the overdue case is shown

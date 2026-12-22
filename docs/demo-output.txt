@@ -1,0 +1,190 @@
+
+added 41 packages in 4s
+StandSure demo on Stellar testnet
+A guarantor locks a capped bond. The lender can take only the unpaid balance, up to the bond.
+
+Contract  CDQBLCRLD4JT2VIWKPYL6SA6GQPPM3NTWQ7I56JMGRSXO6ULKXK3AZGC
+          https://stellar.expert/explorer/testnet/contract/CDQBLCRLD4JT2VIWKPYL6SA6GQPPM3NTWQ7I56JMGRSXO6ULKXK3AZGC
+
+=== Setup: accounts and test token ===
+  lender     GAKH4N5IWS4JPZ3CSGOWIMUYXJO4JMOCM3SHBWFGNUWTWWOMHWPMBUZX
+  borrower   GCROGK7TH7RYU7KQU2TFFOC6QEUFFC7XPKP6KN7CZHFOAXE6HLH2FNDK
+  guarantor  GD4XUI6JZKKUGMNTKXRIGXNDODH3G655576KKQGBQ6Q5FRBTGUBSVWNP
+  outsider   GA7DJHLDNC3X5ORSAVGKMSGHBOR3MOYORLP2RQSZ7GPIKN3KODRUMADR
+  issuer     GDMLKNUBYMKTBR56XMRDTHM3I4ZTG5JQZL7UWIL4HDQ5LQ4U6GSAJBEY
+  5,000 TNGN each to lender, borrower and guarantor
+    https://stellar.expert/explorer/testnet/tx/fe7d78d11cd389f4a43f4ccfefe35dc7ed959962321e500b8210a17cbab9d67c
+  Stellar Asset Contract created for TNGN
+    https://stellar.expert/explorer/testnet/tx/692aef07470daa482ebd253b0423e40afe1f4e8ef6b6cf9fbd5fa20114f853a5
+  Token      CCCREVCBBRYB225NASLF36TNBEOJUBMAHY5VQVMCAXUOGTDI3YO7KETO
+
+=== Case 1: repaid in full ===
+  Lender created loan 4: 1,000 TNGN, bond cap 600, due in 3600s
+    https://stellar.expert/explorer/testnet/tx/f337bd5deabd95c00801e7d3b4987dd1355216d4d9eb77785d068e9b10bb945f
+  Lender funded 1,000
+    https://stellar.expert/explorer/testnet/tx/011a8e79793192dd25d0ad173a15aa57441025750739a8cfc580b40ab2a6bf55
+  Guarantor locked a bond of 600
+    https://stellar.expert/explorer/testnet/tx/72a7c708a3187965f44fdacb933c1ca7b74c7709b5cec2f834373718fbf7d401
+  Borrower accepted and received 1,000
+    https://stellar.expert/explorer/testnet/tx/a37aa18afa5dfd9039493d89169907e84b54e5ba31acc79a327384dbcd7c33fd
+  Borrower repaid 400 to the lender
+    https://stellar.expert/explorer/testnet/tx/f665df9866a539438b11161696d6b3e5bcdf74e473f4ebfd4d03943f72e8b32a
+  Borrower repaid 600 to the lender
+    https://stellar.expert/explorer/testnet/tx/efec3c7c2741858c7e504e779866ed053dc344d20cac235d3457d4edae3b38ab
+  Balances               before     after    change
+    Lender                4,400     5,000      +600
+    Borrower              5,600     5,000      -600
+    Guarantor             4,400     5,000      +600
+    Contract                600         0      -600
+  Public loan record
+    Loan ID           4
+    State             Repaid
+    Lender            GAKH4N5IWS4JPZ3CSGOWIMUYXJO4JMOCM3SHBWFGNUWTWWOMHWPMBUZX
+    Borrower          GCROGK7TH7RYU7KQU2TFFOC6QEUFFC7XPKP6KN7CZHFOAXE6HLH2FNDK
+    Guarantor         GD4XUI6JZKKUGMNTKXRIGXNDODH3G655576KKQGBQ6Q5FRBTGUBSVWNP
+    Token             CCCREVCBBRYB225NASLF36TNBEOJUBMAHY5VQVMCAXUOGTDI3YO7KETO
+    Loan amount       1,000
+    Repaid            1,000
+    Unpaid            0
+    Bond cap          600
+    Bond locked       600
+    Due date          2026-12-22T21:06:07.000Z
+    Guarantee called  no
+    Paid from bond    0
+
+=== Opening the loan for cases 4 and 2 ===
+  Lender created loan 5: 1,000 TNGN, bond cap 600, due in 120s
+    https://stellar.expert/explorer/testnet/tx/a02466227243cfa96fec0167149fd747d3a1a1402dcf30961471b6087de3485f
+  Lender funded 1,000
+    https://stellar.expert/explorer/testnet/tx/c60c3c86569846f25ea66a5df664bd21582133661ef3da829933476fcccaf39d
+  Guarantor locked a bond of 600
+    https://stellar.expert/explorer/testnet/tx/0eba72ebf99c7a6810c9acfd3ba3b3f7323b5666d5adb51085151c0f8031fa6e
+  Borrower accepted and received 1,000
+    https://stellar.expert/explorer/testnet/tx/e65101f02132efc88fbc4bddc4938d3042facbf8cb70d3202c950fa321117891
+
+=== Case 4: the lender calls the guarantee on loan 5 before the due date ===
+  Refused: contract error 8, NotOverdue. The failed transaction is on-chain:
+    https://stellar.expert/explorer/testnet/tx/6eef4abf1acfbd439120e94b526d9b7fcddfae299eaff5c7b583fe45861fe97e
+  Balances               before     after    change
+    Lender                4,000     4,000         0
+    Borrower              6,000     6,000         0
+    Guarantor             4,400     4,400         0
+    Contract                600       600         0
+  Public loan record
+    Loan ID           5
+    State             Active
+    Lender            GAKH4N5IWS4JPZ3CSGOWIMUYXJO4JMOCM3SHBWFGNUWTWWOMHWPMBUZX
+    Borrower          GCROGK7TH7RYU7KQU2TFFOC6QEUFFC7XPKP6KN7CZHFOAXE6HLH2FNDK
+    Guarantor         GD4XUI6JZKKUGMNTKXRIGXNDODH3G655576KKQGBQ6Q5FRBTGUBSVWNP
+    Token             CCCREVCBBRYB225NASLF36TNBEOJUBMAHY5VQVMCAXUOGTDI3YO7KETO
+    Loan amount       1,000
+    Repaid            0
+    Unpaid            1,000
+    Bond cap          600
+    Bond locked       600
+    Due date          2026-12-22T20:08:37.000Z
+    Guarantee called  no
+    Paid from bond    0
+
+=== Opening the loan for cases 5 and 3 ===
+  Lender created loan 6: 1,000 TNGN, bond cap 600, due in 120s
+    https://stellar.expert/explorer/testnet/tx/17d21c0107338370a591bbbc50c07bb1fdd638dad69772cbad32edc6c4255ee7
+  Lender funded 1,000
+    https://stellar.expert/explorer/testnet/tx/bd01feb8ef51ef1ee5fb5f8a16eaca3305f678b5d8df60666a7b0603e5500482
+  Guarantor locked a bond of 600
+    https://stellar.expert/explorer/testnet/tx/e3124ea61fb23416726a3bcd063bd8f57a1f565afa1feeb2c4907b9a6387fac8
+  Borrower accepted and received 1,000
+    https://stellar.expert/explorer/testnet/tx/12e2e566338019fa4c0199c2576a85b2d2d2711a4403862841497de5aecfaa3b
+
+=== Case 2: loan 5 defaults after a partial repayment ===
+  Borrower repaid 700 to the lender
+    https://stellar.expert/explorer/testnet/tx/d82d1f0065fc45a7917bbe43aea5c8946241cea90ea852850c16b3988555beb2
+  Waiting about 75s for the due date to pass...
+  Ledger time 1797970122 is after due date 1797970117: the loan is overdue
+  Lender called the guarantee and received 300 from the bond
+    https://stellar.expert/explorer/testnet/tx/8303b64abcba4224c4096768efe40b30471a880f4e698925ffb7c9db596dbb1d
+  Balances               before     after    change
+    Lender                3,700     4,000      +300
+    Borrower              6,300     6,300         0
+    Guarantor             3,800     4,100      +300
+    Contract              1,200       600      -600
+  Public loan record
+    Loan ID           5
+    State             Defaulted
+    Lender            GAKH4N5IWS4JPZ3CSGOWIMUYXJO4JMOCM3SHBWFGNUWTWWOMHWPMBUZX
+    Borrower          GCROGK7TH7RYU7KQU2TFFOC6QEUFFC7XPKP6KN7CZHFOAXE6HLH2FNDK
+    Guarantor         GD4XUI6JZKKUGMNTKXRIGXNDODH3G655576KKQGBQ6Q5FRBTGUBSVWNP
+    Token             CCCREVCBBRYB225NASLF36TNBEOJUBMAHY5VQVMCAXUOGTDI3YO7KETO
+    Loan amount       1,000
+    Repaid            700
+    Unpaid            300
+    Bond cap          600
+    Bond locked       600
+    Due date          2026-12-22T20:08:37.000Z
+    Guarantee called  yes
+    Paid from bond    300
+
+=== Case 5: an outsider calls the guarantee on loan 6 ===
+  Borrower repaid 100 to the lender
+    https://stellar.expert/explorer/testnet/tx/614d3c72590d35859fc5ffc3780c09387d43583109480718d6f80201eb96858d
+  Waiting about 15s for the due date to pass...
+  Ledger time 1797970147 is after due date 1797970142: the loan is overdue
+  Refused: the lender did not authorize this call. The failed transaction is on-chain:
+    https://stellar.expert/explorer/testnet/tx/94281dc281e415a81dde3f0e88bab825997215403260287a1b20893afe736026
+  Balances               before     after    change
+    Lender                4,100     4,100         0
+    Borrower              6,200     6,200         0
+    Guarantor             4,100     4,100         0
+    Contract                600       600         0
+  Public loan record
+    Loan ID           6
+    State             Active
+    Lender            GAKH4N5IWS4JPZ3CSGOWIMUYXJO4JMOCM3SHBWFGNUWTWWOMHWPMBUZX
+    Borrower          GCROGK7TH7RYU7KQU2TFFOC6QEUFFC7XPKP6KN7CZHFOAXE6HLH2FNDK
+    Guarantor         GD4XUI6JZKKUGMNTKXRIGXNDODH3G655576KKQGBQ6Q5FRBTGUBSVWNP
+    Token             CCCREVCBBRYB225NASLF36TNBEOJUBMAHY5VQVMCAXUOGTDI3YO7KETO
+    Loan amount       1,000
+    Repaid            100
+    Unpaid            900
+    Bond cap          600
+    Bond locked       600
+    Due date          2026-12-22T20:09:02.000Z
+    Guarantee called  no
+    Paid from bond    0
+
+=== Case 3: loan 6 defaults with more unpaid than the bond ===
+  Lender called the guarantee and received 600 from the bond
+    https://stellar.expert/explorer/testnet/tx/293559df7247c14d633acefe905606379d2877b098d849c021f4e10861c3ee0f
+  Balances               before     after    change
+    Lender                4,100     4,700      +600
+    Borrower              6,200     6,200         0
+    Guarantor             4,100     4,100         0
+    Contract                600         0      -600
+  Public loan record
+    Loan ID           6
+    State             Defaulted
+    Lender            GAKH4N5IWS4JPZ3CSGOWIMUYXJO4JMOCM3SHBWFGNUWTWWOMHWPMBUZX
+    Borrower          GCROGK7TH7RYU7KQU2TFFOC6QEUFFC7XPKP6KN7CZHFOAXE6HLH2FNDK
+    Guarantor         GD4XUI6JZKKUGMNTKXRIGXNDODH3G655576KKQGBQ6Q5FRBTGUBSVWNP
+    Token             CCCREVCBBRYB225NASLF36TNBEOJUBMAHY5VQVMCAXUOGTDI3YO7KETO
+    Loan amount       1,000
+    Repaid            100
+    Unpaid            900
+    Bond cap          600
+    Bond locked       600
+    Due date          2026-12-22T20:09:02.000Z
+    Guarantee called  yes
+    Paid from bond    600
+
+=== Result: all five cases behaved as expected ===
+  1. Repaid in full: whole bond back to the guarantor
+     https://stellar.expert/explorer/testnet/tx/efec3c7c2741858c7e504e779866ed053dc344d20cac235d3457d4edae3b38ab
+  2. Default, 300 unpaid: lender gets 300, guarantor gets 300 back
+     https://stellar.expert/explorer/testnet/tx/8303b64abcba4224c4096768efe40b30471a880f4e698925ffb7c9db596dbb1d
+  3. Default, 900 unpaid: lender gets only the 600 bond
+     https://stellar.expert/explorer/testnet/tx/293559df7247c14d633acefe905606379d2877b098d849c021f4e10861c3ee0f
+  4. Refused: called before the due date
+     https://stellar.expert/explorer/testnet/tx/6eef4abf1acfbd439120e94b526d9b7fcddfae299eaff5c7b583fe45861fe97e
+  5. Refused: caller is not the lender
+     https://stellar.expert/explorer/testnet/tx/94281dc281e415a81dde3f0e88bab825997215403260287a1b20893afe736026
+  The contract holds 0 of this run's TNGN: every token that went in came out.

@@ -10,7 +10,7 @@ npm run loan -- <id>  # print one loan's public record (run npm ci or the demo f
 cargo test            # contract tests; needs Rust through rustup
 ```
 
-`npm run demo` installs its own dependency, makes and funds throwaway accounts, and needs no keys or `.env`. It takes about @@TIME@@, because it waits for real due dates to pass. It exits non-zero if any case misbehaves.
+`npm run demo` installs its own dependency, makes and funds throwaway accounts, and needs no keys or `.env`. It takes about four minutes, because it waits for real due dates to pass. It exits non-zero if any case misbehaves.
 
 Overdue loans use a due date 120 seconds ahead. If testnet is slow, set `DEMO_DUE_SECONDS=240`.
 
